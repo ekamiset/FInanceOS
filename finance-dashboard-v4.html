@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FinanceOS</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Lora:ital,wght@0,400;1,400&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root{
+  --bg:#0c0c0e;--bg2:#131316;--bg3:#1a1a1f;--bg4:#222228;--bg5:#2a2a32;
+  --border:rgba(255,255,255,0.06);--border2:rgba(255,255,255,0.11);
+  --text:#eeedf4;--text2:#8f8fa8;--text3:#4e4e62;
+  --lime:#d4f54e;--lime2:#b8d83a;--lime-dim:rgba(212,245,78,0.1);
+  --red:#ff5252;--red-dim:rgba(255,82,82,0.1);
+  --blue:#7eb8ff;--blue-dim:rgba(126,184,255,0.1);
+  --amber:#ffb347;--amber-dim:rgba(255,179,71,0.1);
+  --purple:#b08cff;--teal:#4dd9b0;--pink:#ff7eb3;
+  --r:12px;--r-sm:7px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;font-size:15px;min-height:100vh;}
+.shell{display:grid;grid-template-columns:220px 1fr;min-height:100vh;}
+.sidebar{background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow-y:auto;}
+.logo{padding:24px 20px 20px;border-bottom:1px solid var(--border);}
+.logo-mark{font-family:'Lora',serif;font-style:italic;font-size:22px;color:var(--lime);}
+.logo-sub{font-size:10px;color:var(--text3);letter-spacing:.14em;text-transform:uppercase;margin-top:4px;}
+.nav{padding:12px 0;flex:1;}
+.nav-section{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.1em;padding:14px 20px 6px;}
+.nb{display:flex;align-items:center;gap:9px;padding:9px 20px;width:100%;background:none;border:none;color:var(--text2);font-family:'Syne',sans-serif;font-size:13px;cursor:pointer;text-align:left;border-left:2px solid transparent;transition:all .14s;}
+.nb:hover{color:var(--text);background:rgba(255,255,255,.03);}
+.nb.active{color:var(--lime);border-left-color:var(--lime);background:var(--lime-dim);}
+.nb-icon{width:16px;text-align:center;font-size:13px;flex-shrink:0;}
+.cycle-pill{margin:0 14px 16px;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--r);padding:12px 14px;}
+.cp-label{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.1em;margin-bottom:6px;}
+.cp-name{font-size:13px;font-weight:600;color:var(--lime);margin-bottom:3px;}
+.cp-dates{font-size:11px;color:var(--text2);}
+.cp-bar-wrap{background:var(--bg5);border-radius:3px;height:4px;margin-top:8px;overflow:hidden;}
+.cp-bar{height:4px;background:var(--lime);border-radius:3px;transition:width .4s;}
+.cp-day{font-size:10px;color:var(--text3);margin-top:5px;}
+.main{padding:32px 36px;overflow-y:auto;}
+.page{display:none;animation:fi .18s ease;}
+.page.active{display:block;}
+@keyframes fi{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.ph{margin-bottom:26px;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;}
+.ph-title{font-size:28px;font-weight:700;letter-spacing:-.02em;}
+.ph-sub{font-size:12px;color:var(--text3);margin-top:5px;}
+.ph-right{display:flex;gap:8px;flex-shrink:0;}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:24px;}
+.mc{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:18px;position:relative;overflow:hidden;}
+.mc::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--mc-color,var(--lime));}
+.mc-label{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.1em;margin-bottom:8px;}
+.mc-val{font-family:'IBM Plex Mono',monospace;font-size:24px;font-weight:500;}
+.mc-sub{font-size:11px;color:var(--text3);margin-top:6px;}
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:20px;}
+.ct{font-size:11px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.1em;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:20px;}
+.g3{display:grid;grid-template-columns:2fr 1fr;gap:18px;margin-bottom:20px;}
+.g3r{display:grid;grid-template-columns:1fr 2fr;gap:18px;margin-bottom:20px;}
+.btn{background:var(--lime);color:#0c0c0e;border:none;border-radius:var(--r-sm);font-family:'Syne',sans-serif;font-size:13px;font-weight:600;padding:10px 18px;cursor:pointer;transition:background .12s,transform .1s;display:inline-flex;align-items:center;gap:6px;}
+.btn:hover{background:var(--lime2);}
+.btn:active{transform:scale(.98);}
+.btn-ghost{background:transparent;color:var(--text2);border:1px solid var(--border2);border-radius:var(--r-sm);font-family:'Syne',sans-serif;font-size:12px;padding:7px 13px;cursor:pointer;transition:all .12s;display:inline-flex;align-items:center;gap:5px;}
+.btn-ghost:hover{background:var(--bg3);color:var(--text);}
+.btn-danger{background:var(--red-dim);color:var(--red);border:1px solid rgba(255,82,82,.2);border-radius:var(--r-sm);font-family:'Syne',sans-serif;font-size:11px;padding:5px 10px;cursor:pointer;transition:all .12s;}
+.btn-danger:hover{background:rgba(255,82,82,.2);}
+.btn-report{background:linear-gradient(135deg,#1a2a0a,#0f1a08);color:var(--lime);border:1px solid rgba(212,245,78,.3);border-radius:var(--r-sm);font-family:'Syne',sans-serif;font-size:13px;font-weight:600;padding:10px 18px;cursor:pointer;transition:all .15s;display:inline-flex;align-items:center;gap:7px;}
+.btn-report:hover{background:linear-gradient(135deg,#233a0e,#162208);border-color:rgba(212,245,78,.5);}
+.fg{display:flex;flex-direction:column;gap:5px;margin-bottom:12px;}
+.fg label{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.1em;}
+input,select,textarea{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r-sm);color:var(--text);font-family:'Syne',sans-serif;font-size:13px;padding:9px 11px;outline:none;width:100%;transition:border-color .12s;}
+input:focus,select:focus{border-color:var(--lime);}
+select option{background:var(--bg3);}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.full{grid-column:1/-1;}
+.tx-list{display:flex;flex-direction:column;gap:1px;}
+.tx{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:var(--r-sm);transition:background .1s;}
+.tx:hover{background:var(--bg3);}
+.tx-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+.tx-info{flex:1;min-width:0;}
+.tx-name{font-size:13px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.tx-meta{font-size:10px;color:var(--text3);margin-top:1px;}
+.tx-amt{font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:500;flex-shrink:0;}
+.tx-date{font-size:10px;color:var(--text3);flex-shrink:0;width:52px;text-align:right;}
+.tx-del{background:none;border:none;color:var(--text3);cursor:pointer;font-size:12px;opacity:0;transition:opacity .12s;padding:3px 5px;border-radius:4px;}
+.tx:hover .tx-del{opacity:1;}
+.tx-del:hover{color:var(--red);}
+.type-bar{display:flex;gap:6px;margin-bottom:20px;flex-wrap:wrap;}
+.type-tab{padding:7px 15px;border-radius:20px;font-size:12px;font-weight:600;cursor:pointer;border:1px solid var(--border);background:transparent;color:var(--text3);font-family:'Syne',sans-serif;transition:all .12s;}
+.type-tab.t-expense{border-color:var(--red);background:var(--red-dim);color:var(--red);}
+.type-tab.t-income{border-color:var(--lime);background:var(--lime-dim);color:var(--lime);}
+.type-tab.t-debt{border-color:var(--amber);background:var(--amber-dim);color:var(--amber);}
+.cycle-card{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:16px;margin-bottom:10px;transition:border-color .12s;}
+.cycle-card.active-cycle{border-color:var(--lime);background:var(--lime-dim);}
+.cyc-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;}
+.cyc-name{font-size:14px;font-weight:600;}
+.cyc-dates{font-size:11px;color:var(--text2);margin-top:2px;}
+.cyc-badge{font-size:10px;padding:3px 9px;border-radius:12px;font-weight:600;}
+.cyc-badge.cur{background:var(--lime-dim);color:var(--lime);}
+.cyc-badge.clo{background:var(--bg5);color:var(--text3);}
+.cyc-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+.cyc-sl{font-size:10px;color:var(--text3);margin-bottom:2px;}
+.cyc-sv{font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:500;}
+.di{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:16px;margin-bottom:10px;}
+.di-hdr{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;}
+.di-name{font-size:14px;font-weight:600;}
+.di-type{font-size:10px;color:var(--text3);margin-top:2px;}
+.di-bal{font-family:'IBM Plex Mono',monospace;font-size:18px;color:var(--red);}
+.di-orig{font-size:10px;color:var(--text3);}
+.pbar-wrap{background:var(--bg5);border-radius:3px;height:5px;overflow:hidden;margin-bottom:6px;}
+.pbar{height:5px;border-radius:3px;transition:width .4s;}
+.di-foot{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--text3);}
+.bud-row{margin-bottom:14px;}
+.empty{text-align:center;padding:36px 20px;color:var(--text3);font-size:13px;}
+.empty-icon{font-size:28px;margin-bottom:10px;opacity:.3;}
+.fb{font-size:12px;margin-top:10px;display:none;padding:8px 12px;border-radius:var(--r-sm);}
+.fb.ok{background:var(--lime-dim);color:var(--lime);}
+.fb.warn{background:var(--amber-dim);color:var(--amber);}
+hr.div{border:none;border-top:1px solid var(--border);margin:16px 0;}
+.chart-wrap{position:relative;}
+.cmp-card{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:16px;}
+::-webkit-scrollbar{width:4px;}
+::-webkit-scrollbar-thumb{background:var(--bg4);border-radius:2px;}
+@media(max-width:820px){
+  .shell{grid-template-columns:1fr;}
+  .sidebar{display:none;}
+  .metrics{grid-template-columns:1fr 1fr;}
+  .g2,.g3,.g3r{grid-template-columns:1fr;}
+  .fgrid{grid-template-columns:1fr;}
+}
+
+/* ══ PDF REPORT PRINT STYLES ══ */
+@media print {
+  @page { size: A4; margin: 14mm 16mm; }
+  body { background: #fff !important; color: #111 !important; font-family: 'Helvetica Neue', Arial, sans-serif !important; font-size: 10pt !important; }
+  .shell, .sidebar, .main, .page { display: block !important; }
+  .sidebar { display: none !important; }
+  .main { padding: 0 !important; }
+  .page { display: none !important; }
+  .page.active { display: none !important; }
+  #pdf-report-container { display: block !important; }
+  .no-print { display: none !important; }
+  .pdf-page-break { page-break-before: always; }
+}
+#pdf-report-container { display: none; }
+</style>
+</head>
+<body>
+<div class="shell">
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="logo">
+    <div class="logo-mark">FinanceOS</div>
+    <div class="logo-sub">Personal Tracker</div>
+    <div id="save-indicator" style="font-size:10px;color:var(--text3);margin-top:8px;transition:color .3s;">● No file linked</div>
+  </div>
+  <nav class="nav">
+    <div class="nav-section">Dashboard</div>
+    <button class="nb active" onclick="nav('overview')"><span class="nb-icon">◈</span>Overview</button>
+    <button class="nb" onclick="nav('add')"><span class="nb-icon">＋</span>Log Entry</button>
+    <div class="nav-section">Analysis</div>
+    <button class="nb" onclick="nav('cycles')"><span class="nb-icon">◑</span>Pay Cycles</button>
+    <button class="nb" onclick="nav('compare')"><span class="nb-icon">⇄</span>Compare Cycles</button>
+    <button class="nb" onclick="nav('transactions')"><span class="nb-icon">≡</span>All Entries</button>
+    <div class="nav-section">Planning</div>
+    <button class="nb" onclick="nav('debts')"><span class="nb-icon">◎</span>Debt Tracker</button>
+    <button class="nb" onclick="nav('budget')"><span class="nb-icon">▦</span>Budget</button>
+    <div class="nav-section">Reports</div>
+    <button class="nb" onclick="nav('reports')"><span class="nb-icon">⬇</span>PDF Reports</button>
+  </nav>
+  <div id="sidebar-cycle-pill"></div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+
+<!-- OVERVIEW -->
+<div class="page active" id="page-overview">
+  <div class="ph">
+    <div class="ph-left"><div class="ph-title">Overview</div><div class="ph-sub" id="ov-sub"></div></div>
+    <div class="ph-right"><button class="btn-ghost" onclick="nav('add')">+ Log entry</button></div>
+  </div>
+  <div id="ov-no-cycle" style="display:none;">
+    <div class="card" style="text-align:center;padding:40px;">
+      <div style="font-size:32px;margin-bottom:14px;opacity:.3;">◑</div>
+      <div style="font-size:15px;font-weight:600;margin-bottom:8px;">No pay cycle yet</div>
+      <div style="font-size:13px;color:var(--text3);margin-bottom:20px;">Log your first income to automatically start your first pay cycle.</div>
+      <button class="btn" onclick="nav('add');setType('income')">Log first income →</button>
+    </div>
+  </div>
+  <div id="ov-content">
+    <div class="metrics">
+      <div class="mc" style="--mc-color:var(--lime)"><div class="mc-label">Cycle Income</div><div class="mc-val" style="color:var(--lime)" id="ov-inc">$0</div><div class="mc-sub">current cycle</div></div>
+      <div class="mc" style="--mc-color:var(--red)"><div class="mc-label">Cycle Expenses</div><div class="mc-val" style="color:var(--red)" id="ov-exp">$0</div><div class="mc-sub">current cycle</div></div>
+      <div class="mc" style="--mc-color:var(--blue)"><div class="mc-label">Remaining</div><div class="mc-val" id="ov-rem" style="color:var(--blue)">$0</div><div class="mc-sub">income − spent</div></div>
+      <div class="mc" style="--mc-color:var(--amber)"><div class="mc-label">Total Debt</div><div class="mc-val" style="color:var(--amber)" id="ov-debt">$0</div><div class="mc-sub" id="ov-debt-sub"></div></div>
+    </div>
+    <div class="g3">
+      <div class="card"><div class="ct">Cycle daily flow</div><div class="chart-wrap" style="height:190px;"><canvas id="flowChart"></canvas></div></div>
+      <div class="card"><div class="ct">By category</div><div class="chart-wrap" style="height:190px;"><canvas id="catChart"></canvas></div></div>
+    </div>
+    <div class="g2">
+      <div class="card"><div class="ct">Recent entries</div><div class="tx-list" id="ov-tx"></div></div>
+      <div class="card"><div class="ct">Debts at a glance</div><div id="ov-debt-list"></div><button class="btn-ghost" style="margin-top:12px;width:100%;" onclick="nav('debts')">Manage →</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- LOG ENTRY -->
+<div class="page" id="page-add">
+  <div class="ph"><div class="ph-left"><div class="ph-title">Log Entry</div><div class="ph-sub">Record an income, expense, or debt payment</div></div></div>
+  <div class="type-bar">
+    <button class="type-tab t-expense" id="tab-expense" onclick="setType('expense')">Expense</button>
+    <button class="type-tab" id="tab-income" onclick="setType('income')">Income</button>
+    <button class="type-tab" id="tab-debt" onclick="setType('debt')">Debt Payment</button>
+  </div>
+  <div class="g3r">
+    <div class="card">
+      <div class="fgrid">
+        <div class="fg"><label>Amount ($)</label><input type="number" id="f-amt" placeholder="0.00" min="0" step="0.01"></div>
+        <div class="fg"><label>Date</label><input type="date" id="f-date"></div>
+        <div class="fg" id="fg-cat"><label>Category</label>
+          <select id="f-cat"><option>Food &amp; Dining</option><option>Entertainment</option><option>Transport</option><option>Utilities</option><option>Rent / Housing</option><option>Health</option><option>Shopping</option><option>Subscriptions</option><option>Other</option></select>
+        </div>
+        <div class="fg" id="fg-src" style="display:none;"><label>Source</label>
+          <select id="f-src"><option>Salary / Paycheck</option><option>Freelance</option><option>Side Income</option><option>Bonus</option><option>Refund</option><option>Other</option></select>
+        </div>
+        <div class="fg" id="fg-dbt" style="display:none;"><label>Debt</label><select id="f-dbt"></select></div>
+        <div class="fg full"><label>Description (optional)</label><input type="text" id="f-desc" placeholder="What was this for?"></div>
+      </div>
+      <hr class="div">
+      <div style="display:flex;gap:8px;"><button class="btn" onclick="saveEntry()">Save Entry</button><button class="btn-ghost" onclick="clearEntry()">Clear</button></div>
+      <div class="fb" id="entry-fb"></div>
+    </div>
+    <div>
+      <div class="ct" style="margin-bottom:12px;">Today's entries</div>
+      <div class="tx-list" id="today-list"><div class="empty"><div class="empty-icon">📅</div>Nothing logged today</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- PAY CYCLES -->
+<div class="page" id="page-cycles">
+  <div class="ph">
+    <div class="ph-left"><div class="ph-title">Pay Cycles</div><div class="ph-sub">Each cycle starts when you log income, ends the day before the next</div></div>
+    <div class="ph-right"><button class="btn-report" onclick="nav('reports')">⬇ Download Report</button></div>
+  </div>
+  <div id="cycles-list"><div class="empty"><div class="empty-icon">◑</div>No cycles yet</div></div>
+</div>
+
+<!-- COMPARE -->
+<div class="page" id="page-compare">
+  <div class="ph"><div class="ph-left"><div class="ph-title">Compare Cycles</div><div class="ph-sub">Side-by-side breakdown of any two pay periods</div></div></div>
+  <div style="display:flex;gap:12px;margin-bottom:20px;flex-wrap:wrap;">
+    <div class="fg" style="flex:1;min-width:180px;margin:0;"><label>Cycle A</label><select id="cmp-a" onchange="renderCompare()"></select></div>
+    <div class="fg" style="flex:1;min-width:180px;margin:0;"><label>Cycle B</label><select id="cmp-b" onchange="renderCompare()"></select></div>
+  </div>
+  <div id="cmp-out"><div class="empty"><div class="empty-icon">⇄</div>Select two cycles</div></div>
+</div>
+
+<!-- ALL ENTRIES -->
+<div class="page" id="page-transactions">
+  <div class="ph">
+    <div class="ph-left"><div class="ph-title">All Entries</div></div>
+    <div class="ph-right">
+      <select id="filt-cyc" onchange="renderTxPage()" style="width:auto;font-size:12px;padding:7px 10px;"></select>
+      <select id="filt-typ" onchange="renderTxPage()" style="width:auto;font-size:12px;padding:7px 10px;"><option value="all">All types</option><option value="income">Income</option><option value="expense">Expenses</option><option value="debt">Debt payments</option></select>
+      <button class="btn-ghost" onclick="exportCSV()">Export CSV</button>
+    </div>
+  </div>
+  <div class="card"><div class="tx-list" id="all-tx"></div></div>
+</div>
+
+<!-- DEBTS -->
+<div class="page" id="page-debts">
+  <div class="ph"><div class="ph-left"><div class="ph-title">Debt Tracker</div></div></div>
+  <div class="metrics" style="grid-template-columns:repeat(3,1fr);">
+    <div class="mc" style="--mc-color:var(--amber)"><div class="mc-label">Total Owed</div><div class="mc-val" style="color:var(--amber)" id="d-tot">$0</div></div>
+    <div class="mc" style="--mc-color:var(--lime)"><div class="mc-label">Total Paid Down</div><div class="mc-val" style="color:var(--lime)" id="d-paid">$0</div></div>
+    <div class="mc" style="--mc-color:var(--blue)"><div class="mc-label">Active Debts</div><div class="mc-val" style="color:var(--blue)" id="d-cnt">0</div></div>
+  </div>
+  <div class="g2">
+    <div><div class="ct" style="margin-bottom:12px;">Your debts <span style="font-size:10px;color:var(--text3);font-weight:400;">(highest rate first)</span></div><div id="debt-list"></div></div>
+    <div class="card">
+      <div class="ct">Add debt</div>
+      <div class="fg"><label>Name</label><input type="text" id="d-name" placeholder="e.g. Chase Visa"></div>
+      <div class="fg"><label>Type</label><select id="d-type"><option>Credit Card</option><option>Personal Loan</option><option>Student Loan</option><option>Car Loan</option><option>Medical Bill</option><option>Other</option></select></div>
+      <div class="fgrid">
+        <div class="fg"><label>Original ($)</label><input type="number" id="d-orig" placeholder="5000" min="0"></div>
+        <div class="fg"><label>Current ($)</label><input type="number" id="d-curr" placeholder="4200" min="0"></div>
+      </div>
+      <div class="fg"><label>Interest Rate (%)</label><input type="number" id="d-rate" placeholder="7.5" step="0.1" min="0"></div>
+      <button class="btn" style="width:100%;margin-top:4px;" onclick="addDebt()">Add Debt</button>
+      <div class="fb" id="debt-fb"></div>
+    </div>
+  </div>
+</div>
+
+<!-- BUDGET -->
+<div class="page" id="page-budget">
+  <div class="ph"><div class="ph-left"><div class="ph-title">Budget</div><div class="ph-sub">Limits are per pay cycle</div></div></div>
+  <div id="budget-alert"></div>
+  <div class="g2">
+    <div class="card"><div class="ct">This cycle vs budget</div><div id="budget-bars"></div></div>
+    <div class="card"><div class="ct">Set per-cycle limits</div><div id="budget-inputs"></div><button class="btn" style="width:100%;margin-top:4px;" onclick="saveBudget()">Save Limits</button><div class="fb" id="budget-fb"></div></div>
+  </div>
+</div>
+
+<!-- PDF REPORTS -->
+<div class="page" id="page-reports">
+  <div class="ph">
+    <div class="ph-left"><div class="ph-title">PDF Reports</div><div class="ph-sub">Generate a detailed report for any pay cycle</div></div>
+  </div>
+  <div class="g2">
+    <div class="card">
+      <div class="ct">Report settings</div>
+      <div class="fg"><label>Select cycle</label><select id="rpt-cycle"></select></div>
+      <div class="fg"><label>Include sections</label></div>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px;">
+        <label style="display:flex;align-items:center;gap:9px;font-size:13px;color:var(--text);text-transform:none;letter-spacing:0;cursor:pointer;"><input type="checkbox" id="rpt-inc" checked style="width:auto;accent-color:var(--lime);"> Income summary</label>
+        <label style="display:flex;align-items:center;gap:9px;font-size:13px;color:var(--text);text-transform:none;letter-spacing:0;cursor:pointer;"><input type="checkbox" id="rpt-exp" checked style="width:auto;accent-color:var(--lime);"> Expense breakdown</label>
+        <label style="display:flex;align-items:center;gap:9px;font-size:13px;color:var(--text);text-transform:none;letter-spacing:0;cursor:pointer;"><input type="checkbox" id="rpt-debt" checked style="width:auto;accent-color:var(--lime);"> Debt status</label>
+        <label style="display:flex;align-items:center;gap:9px;font-size:13px;color:var(--text);text-transform:none;letter-spacing:0;cursor:pointer;"><input type="checkbox" id="rpt-all" checked style="width:auto;accent-color:var(--lime);"> Full transaction list</label>
+        <label style="display:flex;align-items:center;gap:9px;font-size:13px;color:var(--text);text-transform:none;letter-spacing:0;cursor:pointer;"><input type="checkbox" id="rpt-budget" checked style="width:auto;accent-color:var(--lime);"> Budget vs actuals</label>
+      </div>
+      <button class="btn-report" style="width:100%;justify-content:center;" onclick="downloadReport()">⬇ Download PDF Report</button>
+      <div style="font-size:11px;color:var(--text3);margin-top:10px;">Opens print dialog — save as PDF. Works in Chrome, Firefox, Safari, Edge.</div>
+    </div>
+    <div class="card" id="rpt-preview">
+      <div class="ct">Preview</div>
+      <div style="color:var(--text3);font-size:13px;" id="rpt-preview-text">Select a cycle to preview report contents.</div>
+    </div>
+  </div>
+</div>
+
+</main>
+</div>
+
+<!-- HIDDEN PDF REPORT CONTAINER (shown only during print) -->
+<div id="pdf-report-container"></div>
+
+<!-- DATA FILE SETUP SCREEN -->
+<div id="setup-screen" style="display:none;position:fixed;inset:0;background:var(--bg);z-index:9999;align-items:center;justify-content:center;flex-direction:column;gap:0;">
+  <div style="max-width:480px;width:90%;text-align:center;">
+    <div style="font-family:'Lora',serif;font-style:italic;font-size:32px;color:var(--lime);margin-bottom:6px;">FinanceOS</div>
+    <div style="font-size:11px;color:var(--text3);letter-spacing:.14em;text-transform:uppercase;margin-bottom:40px;">Personal Finance Dashboard</div>
+    <div style="background:var(--bg2);border:1px solid var(--border2);border-radius:16px;padding:32px;">
+      <div style="font-size:18px;font-weight:700;margin-bottom:10px;">Link your data file</div>
+      <div style="font-size:13px;color:var(--text2);line-height:1.7;margin-bottom:28px;">Your data is stored in a <code style="background:var(--bg3);padding:2px 6px;border-radius:4px;font-size:12px;">financeos-data.json</code> file on your computer — not in the browser. It stays where you put it and can be backed up like any file.</div>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <button onclick="openDataFile()" style="background:var(--lime);color:#0c0c0e;border:none;border-radius:8px;font-family:'Syne',sans-serif;font-size:14px;font-weight:700;padding:13px 20px;cursor:pointer;transition:background .12s;">Open existing data file</button>
+        <button onclick="createDataFile()" style="background:transparent;color:var(--text);border:1px solid var(--border2);border-radius:8px;font-family:'Syne',sans-serif;font-size:14px;padding:13px 20px;cursor:pointer;transition:all .12s;" onmouseover="this.style.background='var(--bg3)'" onmouseout="this.style.background='transparent'">Create new data file</button>
+      </div>
+      <div id="setup-browser-note" style="margin-top:16px;font-size:11px;color:var(--text3);display:none;">⚠ Your browser doesn't support file access. Data will be stored in browser storage instead.</div>
+    </div>
+    <div style="font-size:11px;color:var(--text3);margin-top:18px;line-height:1.6;">Each time you open FinanceOS you link your file once.<br>Works best in Chrome or Edge.</div>
+  </div>
+</div>
+
+<script>
+// ── FILE-BASED DATA STORE ──
+// All data lives in a single financeos-data.json file on the user's computer.
+// Uses the File System Access API (Chrome/Edge 86+, Firefox 111+).
+// Falls back to localStorage + export prompt for unsupported browsers.
+
+let transactions=[], debts=[], budget={}, cycles=[];
+let entryType='expense';
+let _fc=null, _cc=null;
+let _fileHandle=null;       // FileSystemFileHandle when API is available
+const FS_SUPPORTED = ('showOpenFilePicker' in window);
+const LS_FALLBACK_KEY = 'financeos_data_v4';
+
+// ── Load from file handle ──
+async function loadFromHandle(handle){
+  const file = await handle.getFile();
+  const text = await file.text();
+  const data = JSON.parse(text);
+  transactions = data.transactions || [];
+  debts        = data.debts        || [];
+  budget       = data.budget       || {};
+  cycles       = data.cycles       || [];
+}
+
+// ── Write to file handle ──
+async function writeToHandle(handle){
+  const writable = await handle.createWritable();
+  await writable.write(JSON.stringify({transactions,debts,budget,cycles},null,2));
+  await writable.close();
+}
+
+// ── Main persist — called after every change ──
+async function persist(){
+  const data = {transactions,debts,budget,cycles};
+  if(FS_SUPPORTED && _fileHandle){
+    try{ await writeToHandle(_fileHandle); } catch(e){ console.warn('Write failed',e); }
+  } else {
+    // Fallback: localStorage
+    localStorage.setItem(LS_FALLBACK_KEY, JSON.stringify(data));
+  }
+  updateSaveIndicator('saved');
+}
+
+// ── Save indicator ──
+function updateSaveIndicator(state){
+  const el=document.getElementById('save-indicator');
+  if(!el) return;
+  if(state==='saved'){
+    el.textContent='● Saved';el.style.color='var(--lime)';
+    setTimeout(()=>{el.textContent='● Data file linked';el.style.color='var(--text3)';},2000);
+  }
+}
+
+// ── Open existing data file ──
+async function openDataFile(){
+  if(!FS_SUPPORTED){ alert('Your browser does not support the File System API.\nUse Chrome or Edge for full file support.'); return; }
+  try{
+    const [handle] = await window.showOpenFilePicker({
+      types:[{description:'FinanceOS Data',accept:{'application/json':['.json']}}],
+      multiple:false
+    });
+    await loadFromHandle(handle);
+    _fileHandle = handle;
+    localStorage.setItem('fo4_last_filename', handle.name);
+    hideSetupScreen();
+    initApp();
+  } catch(e){ if(e.name!=='AbortError') alert('Could not open file: '+e.message); }
+}
+
+// ── Create new data file ──
+async function createDataFile(){
+  if(!FS_SUPPORTED){
+    // Fallback: just use localStorage
+    const existing = localStorage.getItem(LS_FALLBACK_KEY);
+    if(existing){ const d=JSON.parse(existing); transactions=d.transactions||[]; debts=d.debts||[]; budget=d.budget||{}; cycles=d.cycles||[]; }
+    hideSetupScreen(); initApp(); return;
+  }
+  try{
+    const handle = await window.showSaveFilePicker({
+      suggestedName:'financeos-data.json',
+      types:[{description:'FinanceOS Data',accept:{'application/json':['.json']}}]
+    });
+    // Write empty structure
+    transactions=[]; debts=[]; budget={}; cycles=[];
+    await writeToHandle(handle);
+    _fileHandle = handle;
+    localStorage.setItem('fo4_last_filename', handle.name);
+    hideSetupScreen();
+    initApp();
+  } catch(e){ if(e.name!=='AbortError') alert('Could not create file: '+e.message); }
+}
+
+// ── Try to re-use last session's file (user must re-grant permission each session) ──
+async function tryReconnect(){
+  // File System Access API requires fresh user gesture each session — show setup screen
+  if(!FS_SUPPORTED){
+    document.getElementById('setup-browser-note').style.display='block';
+  }
+  showSetupScreen();
+}
+
+function showSetupScreen(){
+  document.getElementById('setup-screen').style.display='flex';
+  document.querySelector('.shell').style.display='none';
+}
+function hideSetupScreen(){
+  document.getElementById('setup-screen').style.display='none';
+  document.querySelector('.shell').style.display='grid';
+}
+
+// ── HELPERS ──
+function todayStr(){return new Date().toISOString().split('T')[0];}
+function fmt(n){return '$'+Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function fmtD(d){if(!d)return'—';const p=d.split('-');return p[1]+'/'+p[2]+'/'+p[0].slice(2);}
+function addDays(d,n){const dt=new Date(d);dt.setDate(dt.getDate()+n);return dt.toISOString().split('T')[0];}
+function daysBetween(a,b){return Math.round((new Date(b)-new Date(a))/864e5);}
+const CCOLORS={'Food & Dining':'#ff7eb3','Entertainment':'#ffb347','Transport':'#7eb8ff','Utilities':'#b08cff','Rent / Housing':'#4dd9b0','Health':'#d4f54e','Shopping':'#ff8080','Subscriptions':'#80d8e0','Other':'#6a6a88','Salary / Paycheck':'#d4f54e','Freelance':'#b8d83a','Side Income':'#4dd9b0','Bonus':'#ffb347','Refund':'#7eb8ff','Debt Payment':'#ffaa00'};
+function cc(c){return CCOLORS[c]||'#6a6a88';}
+
+// ── CYCLES ──
+function curCycle(){return cycles.find(c=>!c.endDate)||null;}
+function cycleName(c,idx){return'Cycle #'+(idx+1)+' · '+fmtD(c.startDate);}
+function txInCycle(c){if(!c)return[];return transactions.filter(t=>t.date>=c.startDate&&(!c.endDate||t.date<=c.endDate));}
+function startCycle(date,amount){
+  const open=cycles.find(c=>!c.endDate);
+  if(open) open.endDate=addDays(date,-1);
+  cycles.push({id:'cy_'+Date.now(),startDate:date,endDate:null,incomeAmount:amount});
+  persist();
+}
+
+// ── NAV ──
+const PAGES=['overview','add','cycles','compare','transactions','debts','budget','reports'];
+function nav(id){
+  PAGES.forEach(p=>document.getElementById('page-'+p)?.classList.remove('active'));
+  document.querySelectorAll('.nb').forEach(b=>b.classList.remove('active'));
+  document.getElementById('page-'+id)?.classList.add('active');
+  const idx=PAGES.indexOf(id);
+  document.querySelectorAll('.nb')[idx]?.classList.add('active');
+  ({overview:renderOverview,add:renderToday,cycles:renderCycles,compare:renderCmpSelects,transactions:renderTxPage,debts:renderDebts,budget:renderBudget,reports:renderReports})[id]?.();
+}
+
+// ── ENTRY TYPE ──
+function setType(t){
+  entryType=t;
+  ['expense','income','debt'].forEach(x=>{const b=document.getElementById('tab-'+x);if(b)b.className='type-tab';});
+  document.getElementById('tab-'+t)?.classList.add({'expense':'t-expense','income':'t-income','debt':'t-debt'}[t]);
+  document.getElementById('fg-cat').style.display=t==='expense'?'':'none';
+  document.getElementById('fg-src').style.display=t==='income'?'':'none';
+  document.getElementById('fg-dbt').style.display=t==='debt'?'':'none';
+  if(t==='debt'){const s=document.getElementById('f-dbt');s.innerHTML=debts.length?debts.map(d=>`<option value="${d.id}">${d.name}</option>`).join(''):'<option>No debts added</option>';}
+}
+
+// ── SAVE ENTRY ──
+function saveEntry(){
+  const amt=parseFloat(document.getElementById('f-amt').value);
+  const date=document.getElementById('f-date').value;
+  const desc=document.getElementById('f-desc').value.trim();
+  if(!amt||amt<=0){showFB('entry-fb','Enter a valid amount.','warn');return;}
+  if(!date){showFB('entry-fb','Select a date.','warn');return;}
+  let cat='';
+  if(entryType==='expense') cat=document.getElementById('f-cat').value;
+  else if(entryType==='income') cat=document.getElementById('f-src').value;
+  else{
+    const did=document.getElementById('f-dbt').value;
+    if(!did){showFB('entry-fb','Add a debt first.','warn');return;}
+    cat='Debt Payment';
+    const d=debts.find(x=>x.id===did);
+    if(d) d.current=Math.max(0,d.current-amt);
+  }
+  if(entryType==='income'){
+    const cur=curCycle();
+    if(!cur||date>cur.startDate) startCycle(date,amt);
+  }
+  transactions.unshift({id:'tx_'+Date.now(),type:entryType,amount:amt,date,category:cat,desc:desc||cat});
+  persist();
+  showFB('entry-fb','✓ Saved!','ok');
+  document.getElementById('f-amt').value='';
+  document.getElementById('f-desc').value='';
+  renderToday();updateSidebarPill();
+  setTimeout(()=>{document.getElementById('entry-fb').style.display='none';},2000);
+}
+function clearEntry(){document.getElementById('f-amt').value='';document.getElementById('f-desc').value='';document.getElementById('f-date').value=todayStr();document.getElementById('entry-fb').style.display='none';}
+
+// ── OVERVIEW ──
+function renderOverview(){
+  const cur=curCycle();
+  document.getElementById('ov-no-cycle').style.display=cur?'none':'';
+  document.getElementById('ov-content').style.display=cur?'':'none';
+  if(!cur)return;
+  const tx=txInCycle(cur);
+  const inc=tx.filter(t=>t.type==='income').reduce((s,t)=>s+t.amount,0);
+  const exp=tx.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amount,0);
+  const dpay=tx.filter(t=>t.type==='debt').reduce((s,t)=>s+t.amount,0);
+  const rem=inc-exp-dpay;
+  const tDebt=debts.reduce((s,d)=>s+d.current,0);
+  document.getElementById('ov-inc').textContent=fmt(inc);
+  document.getElementById('ov-exp').textContent=fmt(exp+dpay);
+  document.getElementById('ov-rem').textContent=(rem<0?'-':'')+fmt(rem);
+  document.getElementById('ov-rem').style.color=rem>=0?'var(--blue)':'var(--red)';
+  document.getElementById('ov-debt').textContent=fmt(tDebt);
+  document.getElementById('ov-debt-sub').textContent='across '+debts.length+' debt'+(debts.length!==1?'s':'');
+  document.getElementById('ov-sub').textContent='Cycle: '+fmtD(cur.startDate)+(cur.endDate?' → '+fmtD(cur.endDate):' → now');
+  const rl=document.getElementById('ov-tx');
+  const rec=tx.slice(0,10);
+  rl.innerHTML=rec.length?rec.map(t=>txRow(t,false)).join(''):'<div class="empty"><div class="empty-icon">📋</div>No entries</div>';
+  const dl=document.getElementById('ov-debt-list');
+  dl.innerHTML=debts.length?debts.slice(0,4).map(d=>{const p=d.original>0?Math.round(((d.original-d.current)/d.original)*100):0;return`<div style="margin-bottom:12px;"><div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span style="font-size:12px;">${d.name}</span><span style="font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--red);">${fmt(d.current)}</span></div><div class="pbar-wrap"><div class="pbar" style="width:${p}%;background:var(--lime)"></div></div><div style="font-size:10px;color:var(--text3);">${p}% paid</div></div>`;}).join(''):'<div class="empty"><div class="empty-icon">💳</div>No debts</div>';
+  renderFlowChart(cur,tx);renderCatChart(tx);
+}
+
+// ── CHARTS ──
+function renderFlowChart(cyc,tx){
+  const ctx=document.getElementById('flowChart')?.getContext('2d');
+  if(!ctx)return;
+  const end=cyc.endDate||todayStr();
+  const days=[],incD=[],expD=[];
+  let d=cyc.startDate;
+  while(d<=end){days.push(d.slice(5));const dtx=tx.filter(t=>t.date===d);incD.push(dtx.filter(t=>t.type==='income').reduce((s,t)=>s+t.amount,0));expD.push(dtx.filter(t=>t.type!=='income').reduce((s,t)=>s+t.amount,0));d=addDays(d,1);}
+  if(_fc)_fc.destroy();
+  _fc=new Chart(ctx,{type:'bar',data:{labels:days,datasets:[{label:'Income',data:incD,backgroundColor:'rgba(212,245,78,.5)',borderColor:'#d4f54e',borderWidth:1,borderRadius:3},{label:'Spent',data:expD,backgroundColor:'rgba(255,82,82,.38)',borderColor:'#ff5252',borderWidth:1,borderRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#4e4e62',font:{size:9},maxTicksLimit:10},grid:{color:'rgba(255,255,255,.03)'}},y:{ticks:{color:'#4e4e62',font:{size:9},callback:v=>'$'+v},grid:{color:'rgba(255,255,255,.03)'}}}}});
+}
+function renderCatChart(tx){
+  const ctx=document.getElementById('catChart')?.getContext('2d');if(!ctx)return;
+  const cats={};tx.filter(t=>t.type==='expense').forEach(t=>{cats[t.category]=(cats[t.category]||0)+t.amount;});
+  const labels=Object.keys(cats),data=Object.values(cats);
+  if(_cc)_cc.destroy();
+  if(!labels.length){ctx.clearRect(0,0,ctx.canvas.width,ctx.canvas.height);ctx.fillStyle='#4e4e62';ctx.font='12px Syne';ctx.textAlign='center';ctx.fillText('No expenses',ctx.canvas.width/2,90);return;}
+  _cc=new Chart(ctx,{type:'doughnut',data:{labels,datasets:[{data,backgroundColor:labels.map(cc),borderWidth:0,hoverOffset:4}]},options:{responsive:true,maintainAspectRatio:false,cutout:'60%',plugins:{legend:{display:true,position:'bottom',labels:{color:'#8f8fa8',font:{size:10},boxWidth:8,padding:6}}}}});
+}
+
+// ── TX ROW ──
+function txRow(t,del){
+  const sign=t.type==='income'?'+':'-';
+  const amtStyle=t.type==='income'?'color:var(--lime)':t.type==='debt'?'color:var(--amber)':'color:var(--red)';
+  const typeLabel=t.type==='debt'?'debt pay':t.type;
+  const typeColor=t.type==='income'?'color:var(--lime)':t.type==='debt'?'color:var(--amber)':'color:var(--red)';
+  return`<div class="tx"><div class="tx-dot" style="background:${cc(t.category)}"></div><div class="tx-info"><div class="tx-name">${t.desc||t.category}</div><div class="tx-meta">${t.category} · <span style="${typeColor}">${typeLabel}</span></div></div><span class="tx-amt" style="${amtStyle}">${sign}${fmt(t.amount)}</span><span class="tx-date">${fmtD(t.date)}</span>${del?`<button class="tx-del" onclick="delTx('${t.id}')">✕</button>`:''}</div>`;
+}
+function delTx(id){transactions=transactions.filter(t=>t.id!==id);persist();renderToday();renderOverview();}
+
+// ── TODAY ──
+function renderToday(){
+  const el=document.getElementById('today-list');
+  const t=transactions.filter(x=>x.date===todayStr());
+  el.innerHTML=t.length?t.map(x=>txRow(x,true)).join(''):'<div class="empty"><div class="empty-icon">📅</div>Nothing logged today</div>';
+}
+
+// ── CYCLES ──
+function renderCycles(){
+  const el=document.getElementById('cycles-list');
+  if(!cycles.length){el.innerHTML='<div class="empty"><div class="empty-icon">◑</div>No cycles yet</div>';return;}
+  el.innerHTML=[...cycles].reverse().map((c,ri)=>{
+    const idx=cycles.length-1-ri;
+    const tx=txInCycle(c);
+    const inc=tx.filter(t=>t.type==='income').reduce((s,t)=>s+t.amount,0);
+    const exp=tx.filter(t=>t.type!=='income').reduce((s,t)=>s+t.amount,0);
+    const net=inc-exp;const isOpen=!c.endDate;
+    const dur=c.endDate?daysBetween(c.startDate,c.endDate)+1:'ongoing';
+    return`<div class="cycle-card ${isOpen?'active-cycle':''}"><div class="cyc-header"><div><div class="cyc-name">${cycleName(c,idx)}</div><div class="cyc-dates">${fmtD(c.startDate)} → ${c.endDate?fmtD(c.endDate):'present'} · ${dur} day${dur!==1&&dur!=='ongoing'?'s':''}</div></div><span class="cyc-badge ${isOpen?'cur':'clo'}">${isOpen?'Active':'Closed'}</span></div><div class="cyc-stats"><div><div class="cyc-sl">Income</div><div class="cyc-sv" style="color:var(--lime)">${fmt(inc)}</div></div><div><div class="cyc-sl">Spent</div><div class="cyc-sv" style="color:var(--red)">${fmt(exp)}</div></div><div><div class="cyc-sl">Net</div><div class="cyc-sv" style="color:${net>=0?'var(--blue)':'var(--red)'}">${(net<0?'-':'')+fmt(net)}</div></div></div></div>`;
+  }).join('');
+}
+
+// ── COMPARE ──
+function renderCmpSelects(){
+  const buildOpts=()=>[...cycles].reverse().map((c,i)=>`<option value="${c.id}">${cycleName(c,cycles.length-1-i)}</option>`).join('');
+  document.getElementById('cmp-a').innerHTML=buildOpts();
+  document.getElementById('cmp-b').innerHTML=buildOpts();
+  if(cycles.length>=2){document.getElementById('cmp-b').selectedIndex=1;}
+  renderCompare();
+}
+function renderCompare(){
+  const idA=document.getElementById('cmp-a')?.value,idB=document.getElementById('cmp-b')?.value;
+  const el=document.getElementById('cmp-out');
+  if(!idA||!idB||!cycles.length){el.innerHTML='<div class="empty"><div class="empty-icon">⇄</div>Not enough cycles</div>';return;}
+  const cA=cycles.find(c=>c.id===idA),cB=cycles.find(c=>c.id===idB);
+  if(!cA||!cB)return;
+  function stats(c){const tx=txInCycle(c);const inc=tx.filter(t=>t.type==='income').reduce((s,t)=>s+t.amount,0);const exp=tx.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amount,0);const dp=tx.filter(t=>t.type==='debt').reduce((s,t)=>s+t.amount,0);const cats={};tx.filter(t=>t.type==='expense').forEach(t=>{cats[t.category]=(cats[t.category]||0)+t.amount;});return{inc,exp,dp,net:inc-exp-dp,cats,cnt:tx.length};}
+  const sA=stats(cA),sB=stats(cB);
+  const ed=sB.exp-sA.exp,nd=sB.net-sA.net;
+  function card(c,s,lbl,idx){const dur=c.endDate?daysBetween(c.startDate,c.endDate)+1:'ongoing';return`<div class="cmp-card"><div style="font-size:11px;color:var(--text3);margin-bottom:12px;">${lbl} · ${fmtD(c.startDate)} → ${c.endDate?fmtD(c.endDate):'present'} · ${dur} days</div><div style="font-family:'IBM Plex Mono',monospace;font-size:20px;color:var(--lime);margin-bottom:4px;">${fmt(s.inc)} <span style="font-size:11px;color:var(--text3);">income</span></div><div style="font-family:'IBM Plex Mono',monospace;font-size:20px;color:var(--red);margin-bottom:4px;">${fmt(s.exp+s.dp)} <span style="font-size:11px;color:var(--text3);">spent</span></div><div style="font-family:'IBM Plex Mono',monospace;font-size:16px;color:${s.net>=0?'var(--blue)':'var(--red)'};margin-bottom:12px;">${(s.net<0?'-':'')+fmt(s.net)} <span style="font-size:11px;color:var(--text3);">net</span></div><hr class="div">${Object.entries(s.cats).sort((a,b)=>b[1]-a[1]).map(([cat,amt])=>`<div style="display:flex;justify-content:space-between;margin-bottom:8px;font-size:12px;"><div style="display:flex;align-items:center;gap:7px;"><span style="width:7px;height:7px;border-radius:50%;background:${cc(cat)};display:inline-block;"></span>${cat}</div><span style="font-family:'IBM Plex Mono',monospace;color:var(--text2);">${fmt(amt)}</span></div>`).join('')||'<div style="color:var(--text3);font-size:12px;">No expenses</div>'}</div>`;}
+  el.innerHTML=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px;">${card(cA,sA,'Cycle A')}${card(cB,sB,'Cycle B')}</div><div class="card"><div class="ct">Difference (B vs A)</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;"><div><div style="font-size:11px;color:var(--text3);margin-bottom:4px;">Expenses</div><div style="font-family:'IBM Plex Mono',monospace;font-size:18px;color:${ed<=0?'var(--lime)':'var(--red)'};">${ed<=0?'↓ ':'↑ '}${fmt(ed)}</div><div style="font-size:11px;color:var(--text3);">${ed<=0?'less in B':'more in B'}</div></div><div><div style="font-size:11px;color:var(--text3);margin-bottom:4px;">Net balance</div><div style="font-family:'IBM Plex Mono',monospace;font-size:18px;color:${nd>=0?'var(--lime)':'var(--red)'};">${nd>=0?'↑ ':'↓ '}${fmt(nd)}</div><div style="font-size:11px;color:var(--text3);">${nd>=0?'better in B':'worse in B'}</div></div><div><div style="font-size:11px;color:var(--text3);margin-bottom:4px;">Entries</div><div style="font-family:'IBM Plex Mono',monospace;font-size:18px;color:var(--blue);">${sA.cnt} vs ${sB.cnt}</div></div></div></div>`;
+}
+
+// ── ALL TX ──
+function renderTxPage(){
+  const cf=document.getElementById('filt-cyc');
+  const cur=cf.value;
+  cf.innerHTML='<option value="all">All cycles</option>'+[...cycles].reverse().map((c,i)=>`<option value="${c.id}">${cycleName(c,cycles.length-1-i)}</option>`).join('');
+  if(cur)cf.value=cur;
+  const cv=cf.value,tv=document.getElementById('filt-typ').value;
+  let f=transactions;
+  if(cv!=='all'){const cyc=cycles.find(c=>c.id===cv);if(cyc)f=f.filter(t=>t.date>=cyc.startDate&&(!cyc.endDate||t.date<=cyc.endDate));}
+  if(tv!=='all')f=f.filter(t=>t.type===tv);
+  const el=document.getElementById('all-tx');
+  el.innerHTML=f.length?f.map(t=>txRow(t,true)).join(''):'<div class="empty"><div class="empty-icon">📋</div>No entries</div>';
+}
+
+// ── DEBTS ──
+function addDebt(){
+  const name=document.getElementById('d-name').value.trim();
+  const type=document.getElementById('d-type').value;
+  const orig=parseFloat(document.getElementById('d-orig').value);
+  const curr=parseFloat(document.getElementById('d-curr').value);
+  const rate=parseFloat(document.getElementById('d-rate').value)||0;
+  if(!name){showFB('debt-fb','Enter a name.','warn');return;}
+  if(!orig||orig<=0){showFB('debt-fb','Enter original balance.','warn');return;}
+  if(isNaN(curr)||curr<0){showFB('debt-fb','Enter current balance.','warn');return;}
+  debts.push({id:'d_'+Date.now(),name,type,original:orig,current:curr,rate});persist();
+  ['d-name','d-orig','d-curr','d-rate'].forEach(id=>document.getElementById(id).value='');
+  showFB('debt-fb','✓ Added!','ok');renderDebts();setTimeout(()=>document.getElementById('debt-fb').style.display='none',2000);
+}
+function delDebt(id){debts=debts.filter(d=>d.id!==id);persist();renderDebts();}
+function renderDebts(){
+  const tot=debts.reduce((s,d)=>s+d.current,0);const paid=debts.reduce((s,d)=>s+(d.original-d.current),0);
+  document.getElementById('d-tot').textContent=fmt(tot);
+  document.getElementById('d-paid').textContent=fmt(Math.max(0,paid));
+  document.getElementById('d-cnt').textContent=debts.length;
+  const el=document.getElementById('debt-list');
+  if(!debts.length){el.innerHTML='<div class="empty"><div class="empty-icon">💳</div>No debts</div>';return;}
+  const sorted=[...debts].sort((a,b)=>b.rate-a.rate);
+  const pc=['#ff5252','#ffb347','#7eb8ff','#b08cff','#4dd9b0'];
+  el.innerHTML=sorted.map((d,i)=>{const p=d.original>0?Math.round(((d.original-d.current)/d.original)*100):0;return`<div class="di"><div class="di-hdr"><div><div class="di-name">${d.name}</div><div class="di-type">${d.type} · ${d.rate}% APR${i===0&&debts.length>1?' · <span style="color:var(--red)">Avalanche #1</span>':''}</div></div><div style="text-align:right;"><div class="di-bal">${fmt(d.current)}</div><div class="di-orig">of ${fmt(d.original)}</div></div></div><div class="pbar-wrap"><div class="pbar" style="width:${p}%;background:${pc[i%5]}"></div></div><div class="di-foot"><span>${p}% paid off</span><button class="btn-danger" onclick="delDebt('${d.id}')">Remove</button></div></div>`;}).join('');
+}
+
+// ── BUDGET ──
+const BCATS=['Food & Dining','Entertainment','Transport','Utilities','Rent / Housing','Health','Shopping','Subscriptions','Other'];
+function renderBudget(){renderBudgetInputs();renderBudgetBars();renderBudgetAlert();}
+function renderBudgetInputs(){document.getElementById('budget-inputs').innerHTML=BCATS.map(c=>`<div style="display:flex;align-items:center;gap:10px;margin-bottom:9px;"><span style="width:8px;height:8px;border-radius:50%;background:${cc(c)};flex-shrink:0;"></span><span style="flex:1;font-size:12px;color:var(--text2);">${c}</span><input type="number" id="bi-${c.replace(/[ /&]/g,'_')}" value="${budget[c]||''}" placeholder="no limit" min="0" style="width:90px;"></div>`).join('');}
+function saveBudget(){BCATS.forEach(c=>{const v=parseFloat(document.getElementById('bi-'+c.replace(/[ /&]/g,'_'))?.value);if(v>0)budget[c]=v;else delete budget[c];});persist();showFB('budget-fb','✓ Saved!','ok');renderBudgetBars();renderBudgetAlert();setTimeout(()=>document.getElementById('budget-fb').style.display='none',2000);}
+function renderBudgetBars(){const cur=curCycle();const sp={};if(cur)txInCycle(cur).filter(t=>t.type==='expense').forEach(t=>{sp[t.category]=(sp[t.category]||0)+t.amount;});const active=BCATS.filter(c=>budget[c]||sp[c]);const el=document.getElementById('budget-bars');if(!active.length){el.innerHTML='<div style="color:var(--text3);font-size:13px;">Set limits to see tracking.</div>';return;}el.innerHTML=active.map(c=>{const s=sp[c]||0,b=budget[c]||0;const pct=b>0?Math.min(100,Math.round((s/b)*100)):0;const over=b>0&&s>b;const col=over?'#ff5252':pct>80?'#ffb347':cc(c);return`<div class="bud-row"><div style="display:flex;justify-content:space-between;margin-bottom:5px;"><span style="font-size:13px;">${c}</span><span style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:${over?'var(--red)':'var(--text2)'};">${fmt(s)}${b?' / '+fmt(b):''}</span></div><div class="pbar-wrap"><div class="pbar" style="width:${pct}%;background:${col}"></div></div></div>`;}).join('');}
+function renderBudgetAlert(){const cur=curCycle();const sp={};if(cur)txInCycle(cur).filter(t=>t.type==='expense').forEach(t=>{sp[t.category]=(sp[t.category]||0)+t.amount;});const over=BCATS.filter(c=>budget[c]&&(sp[c]||0)>budget[c]);const el=document.getElementById('budget-alert');el.innerHTML=over.length?`<div style="background:var(--amber-dim);border:1px solid rgba(255,179,71,.25);color:var(--amber);border-radius:var(--r-sm);padding:10px 14px;font-size:12px;margin-bottom:16px;">Over budget: ${over.join(', ')}</div>`:Object.keys(budget).length?`<div style="background:var(--lime-dim);border:1px solid rgba(212,245,78,.2);color:var(--lime);border-radius:var(--r-sm);padding:10px 14px;font-size:12px;margin-bottom:16px;">All categories within budget this cycle.</div>`:''}
+
+// ── REPORTS PAGE ──
+function renderReports(){
+  const sel=document.getElementById('rpt-cycle');
+  sel.innerHTML=[...cycles].reverse().map((c,i)=>`<option value="${c.id}">${cycleName(c,cycles.length-1-i)}</option>`).join('');
+  sel.addEventListener('change',updateRptPreview);
+  updateRptPreview();
+}
+function updateRptPreview(){
+  const id=document.getElementById('rpt-cycle')?.value;
+  const el=document.getElementById('rpt-preview-text');
+  if(!id||!cycles.length){el.textContent='No cycles available.';return;}
+  const c=cycles.find(x=>x.id===id);if(!c){return;}
+  const tx=txInCycle(c);
+  const inc=tx.filter(t=>t.type==='income').reduce((s,t)=>s+t.amount,0);
+  const exp=tx.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amount,0);
+  const dp=tx.filter(t=>t.type==='debt').reduce((s,t)=>s+t.amount,0);
+  const dur=c.endDate?daysBetween(c.startDate,c.endDate)+1:'ongoing';
+  el.innerHTML=`<div style="display:flex;flex-direction:column;gap:10px;">
+    <div style="font-size:13px;color:var(--text2);">Period: <strong>${fmtD(c.startDate)} → ${c.endDate?fmtD(c.endDate):'present'}</strong> (${dur} days)</div>
+    <div style="font-size:13px;color:var(--text2);">Total income: <strong style="color:var(--lime);">${fmt(inc)}</strong></div>
+    <div style="font-size:13px;color:var(--text2);">Total expenses: <strong style="color:var(--red);">${fmt(exp)}</strong></div>
+    <div style="font-size:13px;color:var(--text2);">Debt payments: <strong style="color:var(--amber);">${fmt(dp)}</strong></div>
+    <div style="font-size:13px;color:var(--text2);">Net balance: <strong style="color:${inc-exp-dp>=0?'var(--blue)':'var(--red)'};">${fmt(inc-exp-dp)}</strong></div>
+    <div style="font-size:13px;color:var(--text2);">Entries in cycle: <strong>${tx.length}</strong></div>
+    <div style="font-size:13px;color:var(--text2);">Active debts: <strong>${debts.length}</strong></div>
+    <div style="font-size:11px;color:var(--text3);margin-top:6px;">Report will include all selected sections on multiple pages.</div>
+  </div>`;
+}
+
+// ══════════════════════════════════════════
+//  PDF REPORT GENERATOR
+// ══════════════════════════════════════════
+function downloadReport(){
+  const cid=document.getElementById('rpt-cycle')?.value;
+  if(!cid||!cycles.length){alert('Please select a cycle.');return;}
+  const cycle=cycles.find(c=>c.id===cid);
+  if(!cycle){alert('Cycle not found.');return;}
+
+  const incSec=document.getElementById('rpt-inc').checked;
+  const expSec=document.getElementById('rpt-exp').checked;
+  const debtSec=document.getElementById('rpt-debt').checked;
+  const allSec=document.getElementById('rpt-all').checked;
+  const budSec=document.getElementById('rpt-budget').checked;
+
+  const tx=txInCycle(cycle);
+  const incTx=tx.filter(t=>t.type==='income');
+  const expTx=tx.filter(t=>t.type==='expense');
+  const debtTx=tx.filter(t=>t.type==='debt');
+  const totalInc=incTx.reduce((s,t)=>s+t.amount,0);
+  const totalExp=expTx.reduce((s,t)=>s+t.amount,0);
+  const totalDP=debtTx.reduce((s,t)=>s+t.amount,0);
+  const netBal=totalInc-totalExp-totalDP;
+  const totalDebt=debts.reduce((s,d)=>s+d.current,0);
+  const dur=cycle.endDate?daysBetween(cycle.startDate,cycle.endDate)+1:'ongoing';
+
+  // Category spending
+  const catSpend={};
+  expTx.forEach(t=>{catSpend[t.category]=(catSpend[t.category]||0)+t.amount;});
+
+  const cycIdx=cycles.indexOf(cycle);
+  const rptNum=cycIdx+1;
+  const now=new Date();
+  const genDate=now.toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'});
+
+  function tableRow(cells,header=false){
+    const tag=header?'th':'td';
+    const bg=header?'#1a1a1a':'';
+    return`<tr>${cells.map((c,i)=>`<${tag} style="padding:7px 10px;text-align:${i>0?'right':'left'};border-bottom:1px solid #2a2a2a;${header?'background:#111;color:#d4f54e;font-size:10px;text-transform:uppercase;letter-spacing:.08em;':''}font-weight:${header?'600':'400'}">${c}</${tag}>`).join('')}</tr>`;
+  }
+
+  let html=`
+  <style>
+    #pdf-report-container{font-family:'Helvetica Neue',Arial,sans-serif;font-size:10pt;color:#111;background:#fff;max-width:740px;margin:0 auto;padding:0;}
+    #pdf-report-container *{box-sizing:border-box;}
+    .rpt-header{background:#0c0c0e;color:#eeedf4;padding:28px 32px 24px;margin-bottom:0;}
+    .rpt-logo{font-family:Georgia,serif;font-style:italic;font-size:26px;color:#d4f54e;margin-bottom:4px;}
+    .rpt-title{font-size:14px;color:#8f8fa8;letter-spacing:.06em;text-transform:uppercase;}
+    .rpt-meta{display:flex;gap:40px;margin-top:18px;}
+    .rpt-meta-item{font-size:11px;color:#6a6a88;}
+    .rpt-meta-item strong{display:block;font-size:13px;color:#d4f54e;margin-bottom:2px;}
+    .rpt-section{padding:22px 32px;border-bottom:1px solid #e8e8e8;}
+    .rpt-section:last-child{border-bottom:none;}
+    .rpt-section-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#555;margin-bottom:14px;display:flex;align-items:center;gap:8px;}
+    .rpt-section-title::before{content:'';display:block;width:3px;height:14px;background:#d4f54e;border-radius:2px;}
+    .sum-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:0;}
+    .sum-box{background:#f7f7f5;border-radius:8px;padding:14px 12px;}
+    .sum-box-label{font-size:9px;text-transform:uppercase;letter-spacing:.1em;color:#888;margin-bottom:6px;}
+    .sum-box-val{font-family:'Courier New',monospace;font-size:18px;font-weight:700;}
+    .sum-box-val.lime{color:#4a8a00;}
+    .sum-box-val.red{color:#cc2222;}
+    .sum-box-val.blue{color:#1155aa;}
+    .sum-box-val.amber{color:#996600;}
+    table{width:100%;border-collapse:collapse;font-size:10pt;}
+    table th{background:#f0f0ee;font-size:9px;text-transform:uppercase;letter-spacing:.08em;color:#555;padding:7px 10px;text-align:left;border-bottom:2px solid #ddd;}
+    table th:not(:first-child){text-align:right;}
+    table td{padding:7px 10px;border-bottom:1px solid #f0f0ee;font-size:9.5pt;}
+    table td:not(:first-child){text-align:right;font-family:'Courier New',monospace;font-size:9pt;}
+    table tr:last-child td{border-bottom:none;}
+    .tfoot td{background:#f7f7f5;font-weight:700;border-top:2px solid #ddd !important;}
+    .pill{display:inline-block;padding:2px 8px;border-radius:10px;font-size:8.5pt;font-weight:600;}
+    .pill-inc{background:#e8f5d0;color:#3a6600;}
+    .pill-exp{background:#fdeaea;color:#aa1111;}
+    .pill-dbt{background:#fff3e0;color:#885500;}
+    .debt-prog-wrap{background:#eee;border-radius:3px;height:5px;overflow:hidden;margin-top:4px;}
+    .debt-prog{height:5px;background:#4a8a00;border-radius:3px;}
+    .bud-good{color:#3a6600;font-weight:700;}
+    .bud-over{color:#aa1111;font-weight:700;}
+    .rpt-footer{background:#f7f7f5;padding:14px 32px;font-size:9pt;color:#888;display:flex;justify-content:space-between;margin-top:0;}
+    .pb{page-break-before:always;}
+  </style>
+
+  <!-- COVER HEADER -->
+  <div class="rpt-header">
+    <div class="rpt-logo">FinanceOS</div>
+    <div class="rpt-title">Pay Cycle Report #${rptNum}</div>
+    <div class="rpt-meta">
+      <div class="rpt-meta-item"><strong>${fmtD(cycle.startDate)} → ${cycle.endDate?fmtD(cycle.endDate):'Present'}</strong>Cycle period</div>
+      <div class="rpt-meta-item"><strong>${dur} days</strong>Duration</div>
+      <div class="rpt-meta-item"><strong>${tx.length} entries</strong>Transactions</div>
+      <div class="rpt-meta-item"><strong>${genDate}</strong>Generated</div>
+    </div>
+  </div>
+
+  <!-- SUMMARY -->
+  <div class="rpt-section">
+    <div class="rpt-section-title">Cycle Summary</div>
+    <div class="sum-grid">
+      <div class="sum-box"><div class="sum-box-label">Total Income</div><div class="sum-box-val lime">${fmt(totalInc)}</div></div>
+      <div class="sum-box"><div class="sum-box-label">Total Expenses</div><div class="sum-box-val red">${fmt(totalExp)}</div></div>
+      <div class="sum-box"><div class="sum-box-label">Debt Payments</div><div class="sum-box-val amber">${fmt(totalDP)}</div></div>
+      <div class="sum-box"><div class="sum-box-label">Net Balance</div><div class="sum-box-val ${netBal>=0?'blue':'red'}">${(netBal<0?'-':'')+fmt(netBal)}</div></div>
+    </div>
+  </div>`;
+
+  // INCOME SECTION
+  if(incSec && incTx.length){
+    html+=`<div class="rpt-section">
+      <div class="rpt-section-title">Income (${incTx.length} entries)</div>
+      <table><thead><tr><th>Date</th><th>Description</th><th>Source</th><th>Amount</th></tr></thead><tbody>
+      ${incTx.map(t=>`<tr><td>${fmtD(t.date)}</td><td>${t.desc||t.category}</td><td>${t.category}</td><td style="color:#3a6600;font-weight:600;">${fmt(t.amount)}</td></tr>`).join('')}
+      </tbody><tfoot><tr class="tfoot"><td colspan="3">Total Income</td><td style="color:#3a6600;">${fmt(totalInc)}</td></tr></tfoot></table>
+    </div>`;
+  }
+
+  // EXPENSE SECTION
+  if(expSec && expTx.length){
+    const sorted=[...expTx].sort((a,b)=>b.amount-a.amount);
+    html+=`<div class="rpt-section">
+      <div class="rpt-section-title">Expenses (${expTx.length} entries)</div>`;
+    
+    // Category summary table
+    if(Object.keys(catSpend).length){
+      html+=`<table style="margin-bottom:16px;"><thead><tr><th>Category</th><th>Entries</th><th>Total</th><th>% of Expenses</th></tr></thead><tbody>
+      ${Object.entries(catSpend).sort((a,b)=>b[1]-a[1]).map(([cat,amt])=>{
+        const cnt=expTx.filter(t=>t.category===cat).length;
+        const pct=totalExp>0?((amt/totalExp)*100).toFixed(1):'0';
+        return`<tr><td>${cat}</td><td>${cnt}</td><td>${fmt(amt)}</td><td>${pct}%</td></tr>`;
+      }).join('')}
+      </tbody><tfoot><tr class="tfoot"><td colspan="2">Total Expenses</td><td>${fmt(totalExp)}</td><td>100%</td></tr></tfoot></table>`;
+    }
+
+    // All expense rows
+    html+=`<table><thead><tr><th>Date</th><th>Description</th><th>Category</th><th>Amount</th></tr></thead><tbody>
+    ${sorted.map(t=>`<tr><td>${fmtD(t.date)}</td><td>${t.desc||t.category}</td><td>${t.category}</td><td style="color:#aa1111;">${fmt(t.amount)}</td></tr>`).join('')}
+    </tbody></table></div>`;
+  }
+
+  // DEBT PAYMENTS SECTION
+  if(expSec && debtTx.length){
+    html+=`<div class="rpt-section">
+      <div class="rpt-section-title">Debt Payments this Cycle (${debtTx.length} entries)</div>
+      <table><thead><tr><th>Date</th><th>Description</th><th>Amount</th></tr></thead><tbody>
+      ${debtTx.map(t=>`<tr><td>${fmtD(t.date)}</td><td>${t.desc||'Debt Payment'}</td><td style="color:#885500;">${fmt(t.amount)}</td></tr>`).join('')}
+      </tbody><tfoot><tr class="tfoot"><td colspan="2">Total Debt Payments</td><td style="color:#885500;">${fmt(totalDP)}</td></tr></tfoot></table>
+    </div>`;
+  }
+
+  // DEBT STATUS SECTION
+  if(debtSec && debts.length){
+    const sortedDebts=[...debts].sort((a,b)=>b.rate-a.rate);
+    const totalOwed=debts.reduce((s,d)=>s+d.current,0);
+    const totalOrig=debts.reduce((s,d)=>s+d.original,0);
+    const totalPaidDown=totalOrig-totalOwed;
+    html+=`<div class="rpt-section pb">
+      <div class="rpt-section-title">Debt Status (as of ${genDate})</div>
+      <table style="margin-bottom:16px;"><thead><tr><th>Debt Name</th><th>Type</th><th>APR</th><th>Original</th><th>Remaining</th><th>Paid Off</th></tr></thead><tbody>
+      ${sortedDebts.map((d,i)=>{
+        const p=d.original>0?Math.round(((d.original-d.current)/d.original)*100):0;
+        return`<tr><td><strong>${d.name}</strong>${i===0&&debts.length>1?' <span style="font-size:8pt;color:#cc2222;">★ Payoff first</span>':''}</td><td>${d.type}</td><td>${d.rate}%</td><td>${fmt(d.original)}</td><td style="color:#aa1111;font-weight:600;">${fmt(d.current)}</td><td style="color:#3a6600;">${p}%<div class="debt-prog-wrap"><div class="debt-prog" style="width:${p}%"></div></div></td></tr>`;
+      }).join('')}
+      </tbody><tfoot><tr class="tfoot"><td colspan="4">Totals</td><td style="color:#aa1111;">${fmt(totalOwed)}</td><td style="color:#3a6600;">${Math.round((totalPaidDown/totalOrig)*100)||0}% avg</td></tr></tfoot></table>
+      <div style="font-size:9pt;color:#888;background:#f7f7f5;padding:10px 14px;border-radius:6px;">Strategy recommendation: Pay minimums on all debts, then direct maximum extra payment to <strong>${sortedDebts[0]?.name||'highest-rate debt'}</strong> (${sortedDebts[0]?.rate||0}% APR) — the avalanche method saves the most in interest.</div>
+    </div>`;
+  }
+
+  // BUDGET VS ACTUALS
+  if(budSec && Object.keys(budget).length){
+    const sp={};expTx.forEach(t=>{sp[t.category]=(sp[t.category]||0)+t.amount;});
+    html+=`<div class="rpt-section">
+      <div class="rpt-section-title">Budget vs Actuals (this cycle)</div>
+      <table><thead><tr><th>Category</th><th>Budget</th><th>Actual</th><th>Difference</th><th>Status</th></tr></thead><tbody>
+      ${BCATS.filter(c=>budget[c]||sp[c]).map(c=>{
+        const b=budget[c]||0,s=sp[c]||0,diff=b-s;
+        const over=b>0&&s>b;
+        return`<tr><td>${c}</td><td>${b?fmt(b):'—'}</td><td>${fmt(s)}</td><td class="${over?'bud-over':'bud-good'}">${b?(over?'-':'+')+''+fmt(Math.abs(diff)):'—'}</td><td><span class="${over?'bud-over':'bud-good'}">${!b?'—':over?'OVER':'OK'}</span></td></tr>`;
+      }).join('')}
+      </tbody></table>
+    </div>`;
+  }
+
+  // FULL TRANSACTION LIST
+  if(allSec && tx.length){
+    html+=`<div class="rpt-section pb">
+      <div class="rpt-section-title">All Transactions — Chronological (${tx.length} total)</div>
+      <table><thead><tr><th>Date</th><th>Type</th><th>Category</th><th>Description</th><th>Amount</th></tr></thead><tbody>
+      ${[...tx].sort((a,b)=>a.date.localeCompare(b.date)).map(t=>{
+        const cls=t.type==='income'?'pill-inc':t.type==='debt'?'pill-dbt':'pill-exp';
+        const color=t.type==='income'?'#3a6600':t.type==='debt'?'#885500':'#aa1111';
+        const sign=t.type==='income'?'+':'-';
+        return`<tr><td>${fmtD(t.date)}</td><td><span class="pill ${cls}">${t.type==='debt'?'debt pay':t.type}</span></td><td>${t.category}</td><td>${t.desc||t.category}</td><td style="color:${color};font-weight:600;">${sign}${fmt(t.amount)}</td></tr>`;
+      }).join('')}
+      </tbody></table>
+    </div>`;
+  }
+
+  // FOOTER
+  html+=`<div class="rpt-footer">
+    <span>FinanceOS Personal Dashboard — Cycle #${rptNum}</span>
+    <span>Generated ${genDate} · Confidential</span>
+  </div>`;
+
+  // INJECT + PRINT
+  const container=document.getElementById('pdf-report-container');
+  container.innerHTML=html;
+  container.style.display='block';
+
+  // Hide app, print, restore
+  document.querySelector('.shell').style.display='none';
+  setTimeout(()=>{
+    window.print();
+    setTimeout(()=>{
+      document.querySelector('.shell').style.display='grid';
+      container.style.display='none';
+      container.innerHTML='';
+    },1000);
+  },200);
+}
+
+// ── SIDEBAR PILL ──
+function updateSidebarPill(){
+  const el=document.getElementById('sidebar-cycle-pill');
+  const cur=curCycle();
+  if(!cur){el.innerHTML='';return;}
+  const dIn=daysBetween(cur.startDate,todayStr())+1;
+  const pct=Math.min(100,Math.round((dIn/14)*100));
+  el.innerHTML=`<div class="cycle-pill"><div class="cp-label">Current cycle</div><div class="cp-name">Started ${fmtD(cur.startDate)}</div><div class="cp-dates">Day ${dIn} · next income pending</div><div class="cp-bar-wrap"><div class="cp-bar" style="width:${pct}%"></div></div><div class="cp-day">${pct}% of ~14 days</div></div>`;
+}
+
+// ── CSV ──
+function exportCSV(){
+  const cv=document.getElementById('filt-cyc')?.value||'all';
+  let f=transactions;
+  if(cv!=='all'){const c=cycles.find(x=>x.id===cv);if(c)f=f.filter(t=>t.date>=c.startDate&&(!c.endDate||t.date<=c.endDate));}
+  const rows=[['Date','Type','Category','Description','Amount']];
+  f.forEach(t=>rows.push([t.date,t.type,t.category,t.desc,t.amount.toFixed(2)]));
+  const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');
+  const a=Object.assign(document.createElement('a'),{href:URL.createObjectURL(new Blob([csv],{type:'text/csv'})),download:'finances.csv'});
+  a.click();
+}
+
+// ── FEEDBACK ──
+function showFB(id,msg,type){const el=document.getElementById(id);if(!el)return;el.textContent=msg;el.className='fb '+(type==='ok'?'ok':'warn');el.style.display='block';}
+
+// ── APP INIT (called after data file is ready) ──
+function initApp(){
+  document.getElementById('f-date').value=todayStr();
+  setType('expense');
+  updateSidebarPill();
+  renderOverview();
+  const el=document.getElementById('save-indicator');
+  if(el && _fileHandle) el.textContent='● '+_fileHandle.name;
+  else if(el && !FS_SUPPORTED) el.textContent='● browser storage';
+}
+
+// ── STARTUP ──
+tryReconnect();
+</script>
+</body>
+</html>
